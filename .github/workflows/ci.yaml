@@ -38,6 +38,36 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  scala3-s390x:
+    name: Scala 3 s390x CI
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'nuppawar/scala3'
+    runs-on: [self-hosted, Linux, S390X]
+    timeout-minutes: 90
+
+    env:
+      XDG_CONFIG_HOME: /home/test/.config
+
+    steps:
+      - name: Checkout Scala 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Verify s390x environment
+        run: |
+          test "$(uname -m)" = "s390x"
+          java -version
+          /opt/sbt/bin/sbt --version
+
+      - name: Compile Scala 3 compiler
+        run: |
+          export PATH="/opt/sbt/bin:$PATH"
+          mkdir -p "$XDG_CONFIG_HOME"
+          ./project/scripts/sbt "scala3-compiler-nonbootstrapped/compile"
+
+      - name: Run Scala 3 compiler tests
+        run: |
+          export PATH="/opt/sbt/bin:$PATH"
+          ./project/scripts/sbt "scala3-compiler-nonbootstrapped/test"
+
   # Run tests before publishing a release
   stdlib-tests:
     uses: ./.github/workflows/stdlib.yaml
